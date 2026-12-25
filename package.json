@@ -13,6 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "eval": "pnpm --filter @twiggy/evals eval",
+    "eval:report": "pnpm --filter @twiggy/evals eval:report",
     "db:validate": "pnpm --filter @twiggy/database prisma:validate",
     "db:generate": "pnpm --filter @twiggy/database prisma:generate",
     "db:migrate": "pnpm --filter @twiggy/database prisma:migrate",
