@@ -8,6 +8,8 @@ export interface LlmToolCall {
   id: string;
   name: string;
   argumentsRaw: string;
+  /** Opaque provider extension payload (e.g., Gemini 3 thought_signature in extra_content). */
+  extraContent?: Record<string, unknown>;
 }
 
 export type LlmMessage =
@@ -38,6 +40,14 @@ export interface LlmTurnRequest {
   temperature?: number;
 }
 
+export type LlmFailureStage =
+  | 'CONNECT'
+  | 'TIMEOUT'
+  | 'CANCELLED'
+  | 'REQUEST_OR_RESPONSE'
+  | 'HTTP_ERROR'
+  | 'RESPONSE_PARSE';
+
 export interface LlmTurnResponse {
   content: string | null;
   toolCalls: LlmToolCall[];
@@ -45,6 +55,9 @@ export interface LlmTurnResponse {
   usage: LlmUsage;
   latencyMs: number;
   model: string;
+  pacingWaitMs?: number;
+  retryCount?: number;
+  retryWaitMs?: number;
 }
 
 export interface LlmProvider {
@@ -71,9 +84,35 @@ export class LlmNotConfiguredError extends Error {
 export class LlmProviderError extends Error {
   public readonly code = 'LLM_PROVIDER_ERROR';
   public readonly statusCode?: number;
-  constructor(message: string, statusCode?: number) {
+  public readonly retryAfterMs?: number;
+  public readonly pacingWaitMs?: number;
+  public readonly retryCount?: number;
+  public readonly retryWaitMs?: number;
+  public readonly failureStage?: LlmFailureStage;
+  public readonly causeCode?: string;
+  public readonly retryable?: boolean;
+  constructor(
+    message: string,
+    statusCode?: number,
+    options?: {
+      retryAfterMs?: number;
+      pacingWaitMs?: number;
+      retryCount?: number;
+      retryWaitMs?: number;
+      failureStage?: LlmFailureStage;
+      causeCode?: string;
+      retryable?: boolean;
+    },
+  ) {
     super(message);
     this.name = 'LlmProviderError';
     this.statusCode = statusCode;
+    this.retryAfterMs = options?.retryAfterMs;
+    this.pacingWaitMs = options?.pacingWaitMs;
+    this.retryCount = options?.retryCount;
+    this.retryWaitMs = options?.retryWaitMs;
+    this.failureStage = options?.failureStage;
+    this.causeCode = options?.causeCode;
+    this.retryable = options?.retryable;
   }
 }

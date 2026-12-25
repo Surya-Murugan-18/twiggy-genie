@@ -20,6 +20,17 @@ console.log(`Task Success Rate: ${report.metrics.taskSuccessRate}%`);
 console.log(`Constraint Violations: ${report.metrics.constraintViolationCount}`);
 console.log(`Avg Tool Calls: ${report.metrics.avgToolCallsPerIntent}`);
 console.log(`Avg Latency: ${report.metrics.avgLatencyMs} ms`);
+console.log(`Configured Pacing Delay: ${report.metadata.delayMs} ms`);
+if (typeof report.metrics.totalPacingWaitMs === 'number') {
+  console.log(`Total Pacing Wait: ${report.metrics.totalPacingWaitMs} ms`);
+  console.log(
+    `Retries (429 / pre-send connect): ${report.metrics.totalRetries} (backoffWait=${report.metrics.totalRetryWaitMs} ms)`,
+  );
+} else {
+  console.log(
+    `Retries (legacy combined format): ${report.metrics.totalRetries} (legacyCombinedPacingAndRetryWait=${report.metrics.totalRetryWaitMs} ms)`,
+  );
+}
 console.log(
   `Estimated Cost (USD): ${report.metrics.estimatedTotalCostUsd !== null ? `$${report.metrics.estimatedTotalCostUsd.toFixed(6)}` : 'N/A'}`,
 );

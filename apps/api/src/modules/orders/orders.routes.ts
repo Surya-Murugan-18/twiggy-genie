@@ -84,9 +84,11 @@ export function createOrdersRouter(
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
     res.flushHeaders?.();
 
     const sendEvent = (payload: unknown) => {
+      if (res.writableEnded) return;
       res.write(`event: status\ndata: ${JSON.stringify(payload)}\n\n`);
     };
 

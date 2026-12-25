@@ -25,6 +25,10 @@ function loadDotEnv(): void {
 function parseArgs(argv: string[]) {
   let limit: number | undefined;
   let intentId: number | undefined;
+  let fromId: number | undefined;
+  let toId: number | undefined;
+  let updateLatest = true;
+  let delayMs = 15_000;
   let apiBaseUrl = process.env.API_BASE_URL || 'http://127.0.0.1:4000';
 
   for (let i = 0; i < argv.length; i++) {
@@ -33,26 +37,47 @@ function parseArgs(argv: string[]) {
       limit = Number.parseInt(argv[++i]!, 10);
     } else if (arg === '--intent' && argv[i + 1]) {
       intentId = Number.parseInt(argv[++i]!, 10);
+    } else if (arg === '--from-id' && argv[i + 1]) {
+      fromId = Number.parseInt(argv[++i]!, 10);
+    } else if (arg === '--to-id' && argv[i + 1]) {
+      toId = Number.parseInt(argv[++i]!, 10);
+    } else if (arg === '--no-update-latest') {
+      updateLatest = false;
+    } else if (arg === '--delay-ms' && argv[i + 1]) {
+      const parsed = Number.parseInt(argv[++i]!, 10);
+      if (!Number.isInteger(parsed) || parsed < 0 || parsed > 120_000) {
+        throw new Error(`Invalid --delay-ms value: ${argv[i]} (expected 0..120000)`);
+      }
+      delayMs = parsed;
     } else if (arg === '--api-url' && argv[i + 1]) {
       apiBaseUrl = argv[++i]!;
     }
   }
 
-  return { limit, intentId, apiBaseUrl };
+  return { limit, intentId, fromId, toId, updateLatest, delayMs, apiBaseUrl };
+}
+
+function sleep(ms: number): Promise<void> {
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 async function main(): Promise<void> {
   loadDotEnv();
-  const { limit, intentId, apiBaseUrl } = parseArgs(process.argv.slice(2));
+  const { limit, intentId, fromId, toId, updateLatest, delayMs, apiBaseUrl } =
+    parseArgs(process.argv.slice(2));
 
   // Hard gate: NEVER silently substitute mocked LLM for official evaluation!
   const { provider, model } = assertRealLlmConfigured(process.env);
 
   const allIntents = loadOfficialIntents();
-  const selected = selectIntents(allIntents, { limit, intentId });
+  const selected = selectIntents(allIntents, { limit, intentId, fromId, toId });
 
   console.log(
-    `Starting REAL_PROVIDER evaluation: ${selected.length}/${allIntents.length} intents | provider=${provider} model=${model} api=${apiBaseUrl}`,
+    `Starting REAL_PROVIDER evaluation: ${selected.length}/${allIntents.length} intents [${selected.map((s) => s.id).join(',')}] | provider=${provider} model=${model} delayMs=${delayMs} updateLatest=${updateLatest} api=${apiBaseUrl}`,
+  );
+  console.log(
+    `Tip: Start apps/api with LLM_MIN_INTERVAL_MS=${delayMs} LLM_MAX_RETRIES_429=3 LLM_MAX_RETRIES_CONNECT=2 LLM_REQUEST_TIMEOUT_MS=45000 to pace multi-step tool calls inside each intent and enable bounded HTTP 429 / pre-send connect retries.`,
   );
 
   const metadata = createRunMetadata(
@@ -61,28 +86,34 @@ async function main(): Promise<void> {
       provider,
       model,
       limit: limit ?? null,
+      delayMs,
       runType: 'REAL_PROVIDER',
     },
     selected,
   );
 
   const results = [];
-  for (const intent of selected) {
+  for (let i = 0; i < selected.length; i++) {
+    const intent = selected[i]!;
+    if (i > 0 && delayMs > 0) {
+      await sleep(delayMs);
+    }
     const res = await executeSingleIntent(intent, {
       apiBaseUrl,
       provider,
       model,
       limit: limit ?? null,
+      delayMs,
       runType: 'REAL_PROVIDER',
     });
     results.push(res);
     console.log(
-      `  [#${intent.id}] ${res.passed ? 'PASS' : 'FAIL'} (${res.classification}) tools=${res.toolCallCount} latency=${res.latencyMs}ms violations=${res.constraints.totalViolations}`,
+      `  [#${intent.id}] ${res.passed ? 'PASS' : 'FAIL'} (${res.classification}) tools=${res.toolCallCount} pacing=${res.pacingWaitMs}ms retries=${res.retryCount} retryWait=${res.retryWaitMs}ms latency=${res.latencyMs}ms violations=${res.constraints.totalViolations}`,
     );
   }
 
   const written = writeEvaluationReports(metadata, results, allIntents.length, {
-    updateLatest: true,
+    updateLatest,
   });
 
   console.log('\nEvaluation complete!');

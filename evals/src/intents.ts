@@ -59,7 +59,7 @@ export function loadOfficialIntents(filePath = INTENTS_PATH): OfficialIntent[] {
 
 export function selectIntents(
   intents: readonly OfficialIntent[],
-  options: { limit?: number; intentId?: number },
+  options: { limit?: number; intentId?: number; fromId?: number; toId?: number },
 ): OfficialIntent[] {
   if (options.intentId !== undefined) {
     const found = intents.find((i) => i.id === options.intentId);
@@ -68,11 +68,23 @@ export function selectIntents(
     }
     return [found];
   }
+  let pool = [...intents];
+  if (options.fromId !== undefined || options.toId !== undefined) {
+    const from = options.fromId ?? 1;
+    const to = options.toId ?? Number.MAX_SAFE_INTEGER;
+    if (!Number.isInteger(from) || from < 1 || !Number.isInteger(to) || to < from) {
+      throw new Error(`Invalid intent ID range: from=${from}, to=${to}`);
+    }
+    pool = pool.filter((i) => i.id >= from && i.id <= to);
+    if (pool.length === 0) {
+      throw new Error(`No official intents matched range ${from}..${to}.`);
+    }
+  }
   if (options.limit !== undefined) {
     if (!Number.isInteger(options.limit) || options.limit < 1) {
       throw new Error(`Invalid --limit value: ${options.limit}`);
     }
-    return intents.slice(0, options.limit);
+    return pool.slice(0, options.limit);
   }
-  return [...intents];
+  return pool;
 }

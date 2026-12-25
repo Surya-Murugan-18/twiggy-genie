@@ -9,23 +9,27 @@ export function buildSystemPrompt(
   profile: AuthoritativeUserProfile,
   state: ConversationState,
 ): string {
+  // Avoid repeating full restaurant metadata when a specific restaurant menu is already active.
   const restaurantContext =
-    state.lastRestaurants.length > 0
-      ? state.lastRestaurants
-          .map(
-            (r) =>
-              `  ${r.index}. ${r.name} (id=${r.id}, cuisine=${r.cuisine}, rating=${r.rating}, eta=${r.estimated_eta_minutes}m, open=${r.is_open})`,
-          )
-          .join('\n')
-      : '  (none yet)';
+    state.lastRestaurants.length === 0
+      ? '  (none yet)'
+      : state.activeRestaurantId
+        ? `  ${state.lastRestaurants.map((r) => `${r.index}:${r.name}(${r.id})`).join(', ')}`
+        : state.lastRestaurants
+            .map(
+              (r) =>
+                `  ${r.index}. ${r.name} (id=${r.id}, cuisine=${r.cuisine}, rating=${r.rating}, eta=${r.estimated_eta_minutes}m, open=${r.is_open})`,
+            )
+            .join('\n');
 
+  // Keep menu context concise while preserving every safety-critical attribute.
   const menuContext =
     state.lastMenuDishes.length > 0
       ? state.lastMenuDishes
-          .slice(0, 15)
+          .slice(0, 12)
           .map(
             (d) =>
-              `  - ${d.name} (id=${d.id}, ₹${d.price}, ${d.veg_type}, jain=${d.jain_friendly}, spice=${d.spice_level}, safe=${d.is_safe_for_user}, allergens=[${d.allergens.join(',')}])`,
+              `  - ${d.name} (${d.id}, ₹${d.price}, ${d.veg_type}${d.jain_friendly ? '/jain' : ''}, spice=${d.spice_level}, safe=${d.is_safe_for_user}${d.allergens.length > 0 ? `, allergens=[${d.allergens.join(',')}]` : ''})`,
           )
           .join('\n')
       : '  (none yet)';

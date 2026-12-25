@@ -35,7 +35,11 @@ describe('M6 evaluation framework unit tests (NOT real-provider eval results)', 
     expect(sums.dishesSha256).toMatch(/^[a-f0-9]{64}$/);
 
     expect(selectIntents(intents, { limit: 25 })).toHaveLength(25);
+    expect(selectIntents(intents, { fromId: 26, toId: 40 }).map((i) => i.id)).toEqual([
+      26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,
+    ]);
     expect(selectIntents(intents, { intentId: 6 })).toHaveLength(1);
+    expect(() => selectIntents(intents, { fromId: 40, toId: 26 })).toThrow();
     expect(() => selectIntents(intents, { intentId: 999 })).toThrow();
   });
 
@@ -171,18 +175,99 @@ describe('M6 evaluation framework unit tests (NOT real-provider eval results)', 
           provider: 'mock',
           model: 'unknown-model-xyz',
           limit: 1,
+          delayMs: 15_000,
           runType: 'UNIT_TEST_MOCK',
         },
         intents,
       );
+      expect(meta1.delayMs).toBe(15_000);
       const r1 = writeEvaluationReports(meta1, [], 40, {
         reportsDir: tmpDir,
         updateLatest: true, // UNIT_TEST_MOCK must NOT overwrite latest.json!
       });
+      expect(r1.report.metadata.delayMs).toBe(15_000);
+      expect(r1.report.metrics.totalPacingWaitMs).toBe(0);
+      expect(r1.report.metrics.totalRetries).toBe(0);
+      expect(r1.report.metrics.totalRetryWaitMs).toBe(0);
       expect(fs.existsSync(r1.timestampedJsonPath)).toBe(true);
       expect(fs.existsSync(r1.timestampedMdPath)).toBe(true);
       expect(r1.latestJsonPath).toBeNull();
       expect(fs.existsSync(path.join(tmpDir, 'latest.json'))).toBe(false);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it('tracks pacingWaitMs, retryCount, and retryWaitMs separately in executeSingleIntent and reports', async () => {
+    const intent = loadOfficialIntents()[0]!;
+    const sseBody = [
+      'event: message_start\ndata: {"conversationId":"c1","phase":"IDLE"}\n',
+      'event: error\ndata: {"code":"LLM_PROVIDER_ERROR","message":"Unable to reach LLM provider.","failureStage":"CONNECT","causeCode":"UND_ERR_CONNECT_TIMEOUT"}\n',
+      'event: message_complete\ndata: {"conversationId":"c1","assistantMessage":"Sorry","state":{},"toolCallCount":0,"latencyMs":18500,"usage":{"promptTokens":10,"completionTokens":5,"totalTokens":15},"pacingWaitMs":14500,"retryCount":2,"retryWaitMs":3000}\n',
+      '',
+    ].join('\n');
+
+    const mockFetch = (async (url: string) => {
+      if (url.endsWith('/api/eval/token')) {
+        return new Response(JSON.stringify({ token: 'tok_eval' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/api/chat/stream')) {
+        return new Response(sseBody, {
+          status: 200,
+          headers: { 'Content-Type': 'text/event-stream' },
+        });
+      }
+      if (url.endsWith('/api/cart')) {
+        return new Response(JSON.stringify({ cart: { restaurant: null, items: [], total: 0 } }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify({ orders: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }) as unknown as typeof fetch;
+
+    const res = await executeSingleIntent(intent, {
+      apiBaseUrl: 'http://127.0.0.1:4000',
+      provider: 'gemini',
+      model: 'gemini-3.5-flash-lite',
+      limit: 1,
+      delayMs: 15_000,
+      runType: 'UNIT_TEST_MOCK',
+      fetchFn: mockFetch,
+    });
+
+    expect(res.classification).toBe('TECHNICAL_FAILURE');
+    expect(res.failureReason).toContain('[CONNECT/UND_ERR_CONNECT_TIMEOUT]');
+    expect(res.pacingWaitMs).toBe(14_500);
+    expect(res.retryCount).toBe(2);
+    expect(res.retryWaitMs).toBe(3_000);
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'twiggy-eval-telemetry-'));
+    try {
+      const meta = createRunMetadata(
+        {
+          apiBaseUrl: 'http://127.0.0.1:4000',
+          provider: 'gemini',
+          model: 'gemini-3.5-flash-lite',
+          limit: 1,
+          delayMs: 15_000,
+          runType: 'UNIT_TEST_MOCK',
+        },
+        [intent],
+      );
+      const written = writeEvaluationReports(meta, [res], 40, { reportsDir: tmpDir });
+      expect(written.report.metrics.totalPacingWaitMs).toBe(14_500);
+      expect(written.report.metrics.totalRetries).toBe(2);
+      expect(written.report.metrics.totalRetryWaitMs).toBe(3_000);
+      const md = fs.readFileSync(written.timestampedMdPath, 'utf8');
+      expect(md).toContain('| Total Pacing Wait (inter-request) | 14500 ms |');
+      expect(md).toContain('| Retries — HTTP 429 / Pre-Send Connect (count / backoff wait) | 2 / 3000 ms |');
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }

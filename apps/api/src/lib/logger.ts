@@ -1,5 +1,7 @@
 const REDACTED_KEYS = new Set([
   'authorization',
+  'bearertoken',
+  'bearer_token',
   'password',
   'passwordhash',
   'password_hash',
@@ -11,6 +13,10 @@ const REDACTED_KEYS = new Set([
   'secret',
   'apikey',
   'api_key',
+  'llmapikey',
+  'llm_api_key',
+  'databaseurl',
+  'database_url',
   'deliveryaddress',
   'delivery_address',
   'confirmationid',

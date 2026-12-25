@@ -192,7 +192,15 @@ export type AgentStreamEvent =
         eta_minutes: number;
       };
     }
-  | { event: 'error'; data: { code: string; message: string } }
+  | {
+      event: 'error';
+      data: {
+        code: string;
+        message: string;
+        failureStage?: string;
+        causeCode?: string;
+      };
+    }
   | {
       event: 'message_complete';
       data: {
@@ -206,5 +214,8 @@ export type AgentStreamEvent =
           completionTokens: number;
           totalTokens: number;
         };
+        pacingWaitMs?: number;
+        retryCount?: number;
+        retryWaitMs?: number;
       };
     };

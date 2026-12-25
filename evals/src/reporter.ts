@@ -79,6 +79,9 @@ export function computeMetrics(
     0,
   );
   const totalTokens = results.reduce((s, r) => s + r.usage.totalTokens, 0);
+  const totalPacingWaitMs = results.reduce((s, r) => s + (r.pacingWaitMs ?? 0), 0);
+  const totalRetries = results.reduce((s, r) => s + (r.retryCount ?? 0), 0);
+  const totalRetryWaitMs = results.reduce((s, r) => s + (r.retryWaitMs ?? 0), 0);
 
   const pricing = getModelPricing(model);
   const estimatedTotalCostUsd = pricing
@@ -109,6 +112,9 @@ export function computeMetrics(
     totalPromptTokens,
     totalCompletionTokens,
     totalTokens,
+    totalPacingWaitMs,
+    totalRetries,
+    totalRetryWaitMs,
     estimatedTotalCostUsd,
     costBasisNote: pricing
       ? pricing.sourceNote
@@ -137,6 +143,9 @@ export function renderMarkdownReport(report: EvaluationReport): string {
     `| Technical Failures | ${s.technicalFailureCount} |`,
     `| Avg MCP Tool Calls / Intent | ${s.avgToolCallsPerIntent} |`,
     `| Avg Latency / Intent | ${s.avgLatencyMs} ms |`,
+    `| Configured Pacing Delay (\`--delay-ms\`) | ${m.delayMs} ms |`,
+    `| Total Pacing Wait (inter-request) | ${s.totalPacingWaitMs} ms |`,
+    `| Retries — HTTP 429 / Pre-Send Connect (count / backoff wait) | ${s.totalRetries} / ${s.totalRetryWaitMs} ms |`,
     `| Tokens (prompt / completion / total) | ${s.totalPromptTokens} / ${s.totalCompletionTokens} / ${s.totalTokens} |`,
     `| Estimated Cost (USD) | ${s.estimatedTotalCostUsd !== null ? `$${s.estimatedTotalCostUsd.toFixed(6)}` : 'N/A (pricing unavailable)'} |`,
     '',
@@ -158,6 +167,7 @@ export function renderMarkdownReport(report: EvaluationReport): string {
     `- **Node Version:** \`${m.nodeVersion}\``,
     `- **API Base URL:** \`${m.apiBaseUrl}\``,
     `- **DB Seed Version:** \`${m.dbSeedVersion}\``,
+    `- **Configured Delay (\`--delay-ms\`):** \`${m.delayMs} ms\``,
     `- **data/intents/intents.json SHA-256:** \`${m.datasetChecksums.intentsSha256}\``,
     `- **data/seed/restaurants.json SHA-256:** \`${m.datasetChecksums.restaurantsSha256}\``,
     `- **data/seed/dishes.json SHA-256:** \`${m.datasetChecksums.dishesSha256}\``,
@@ -165,11 +175,11 @@ export function renderMarkdownReport(report: EvaluationReport): string {
     '',
     '## Intent Coverage Table',
     '',
-    '| ID | City | Diet | Allergens | Classification | Passed | Tools | Latency (ms) | Violations |',
-    '|---:|---|---|---|---|---|---:|---:|---:|',
+    '| ID | City | Diet | Allergens | Classification | Passed | Tools | Pacing (ms) | Retries | Retry Wait (ms) | Latency (ms) | Violations |',
+    '|---:|---|---|---|---|---|---:|---:|---:|---:|---:|---:|',
     ...results.map(
       (r) =>
-        `| ${r.intentId} | ${r.profile.city} | ${r.profile.diet} | ${r.profile.allergens.join(', ') || 'none'} | \`${r.classification}\` | ${r.passed ? 'PASS' : 'FAIL'} | ${r.toolCallCount} | ${r.latencyMs} | ${r.constraints.totalViolations} |`,
+        `| ${r.intentId} | ${r.profile.city} | ${r.profile.diet} | ${r.profile.allergens.join(', ') || 'none'} | \`${r.classification}\` | ${r.passed ? 'PASS' : 'FAIL'} | ${r.toolCallCount} | ${r.pacingWaitMs ?? 0} | ${r.retryCount ?? 0} | ${r.retryWaitMs ?? 0} | ${r.latencyMs} | ${r.constraints.totalViolations} |`,
     ),
     '',
     '## Unexpected Failures',
@@ -193,7 +203,7 @@ export function renderMarkdownReport(report: EvaluationReport): string {
     '',
     '```powershell',
     'pnpm eval                     # Run all 40 official intents against configured real LLM',
-    'pnpm eval -- --limit 25       # Run first 25 official intents',
+    'pnpm eval -- --limit 25 --delay-ms 15000  # Run first 25 official intents with 15s pacing',
     'pnpm eval -- --intent 6       # Re-run a single official intent',
     'pnpm eval:report              # Print summary of evals/reports/latest.json',
     '```',

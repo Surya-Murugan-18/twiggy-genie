@@ -134,11 +134,14 @@ export class ChatService {
       conversationId = created.id;
     }
 
-    const previousMessages = await this.prisma.message.findMany({
+    // Fetch recent messages in reverse-chronological order so long chats stay compact
+    // without dropping recent context or safety state.
+    const recentDesc = await this.prisma.message.findMany({
       where: { conversationId },
-      orderBy: { createdAt: 'asc' },
-      take: 40,
+      orderBy: { createdAt: 'desc' },
+      take: 16,
     });
+    const previousMessages = recentDesc.reverse();
 
     const history: AgentHistoryMessage[] = previousMessages
       .filter((m): m is typeof m & { role: 'user' | 'assistant' } =>

@@ -17,6 +17,7 @@ export interface EvalRunnerConfig {
   provider: string;
   model: string;
   limit: number | null;
+  delayMs?: number;
   runType?: 'REAL_PROVIDER' | 'UNIT_TEST_MOCK';
   fetchFn?: typeof fetch;
 }
@@ -89,6 +90,7 @@ export function createRunMetadata(
     apiBaseUrl: config.apiBaseUrl,
     datasetChecksums: getDatasetChecksums(),
     dbSeedVersion: 'twiggy-genie-dataset-v1',
+    delayMs: Math.max(0, config.delayMs ?? 0),
     limit: config.limit,
     selectedIntentIds: selectedIntents.map((i) => i.id),
   };
@@ -161,6 +163,9 @@ export async function executeSingleIntent(
       estimatedCostUsd: null,
       provider: config.provider,
       model: config.model,
+      pacingWaitMs: 0,
+      retryCount: 0,
+      retryWaitMs: 0,
     };
   }
 
@@ -170,6 +175,9 @@ export async function executeSingleIntent(
   let hadTechnicalError = false;
   let technicalErrorMessage: string | undefined;
   let usage = { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
+  let pacingWaitMs = 0;
+  let retryCount = 0;
+  let retryWaitMs = 0;
 
   try {
     const chatRes = await fetchImpl(`${baseUrl}/api/chat/stream`, {
@@ -204,7 +212,10 @@ export async function executeSingleIntent(
         const code = String(ev.data.code ?? 'ERROR');
         if (code === 'LLM_NOT_CONFIGURED' || code === 'LLM_PROVIDER_ERROR' || code === 'MCP_UNAVAILABLE') {
           hadTechnicalError = true;
-          technicalErrorMessage = `${code}: ${String(ev.data.message ?? '')}`;
+          const stage = typeof ev.data.failureStage === 'string' ? ev.data.failureStage : undefined;
+          const cause = typeof ev.data.causeCode === 'string' ? ev.data.causeCode : undefined;
+          const diag = stage || cause ? ` [${[stage, cause].filter(Boolean).join('/')}]` : '';
+          technicalErrorMessage = `${code}${diag}: ${String(ev.data.message ?? '')}`;
         }
       } else if (ev.event === 'message_complete') {
         assistantMessage = String(ev.data.assistantMessage ?? '');
@@ -217,6 +228,15 @@ export async function executeSingleIntent(
             completionTokens: u.completionTokens ?? 0,
             totalTokens: u.totalTokens ?? 0,
           };
+        }
+        if (typeof ev.data.pacingWaitMs === 'number') {
+          pacingWaitMs = ev.data.pacingWaitMs;
+        }
+        if (typeof ev.data.retryCount === 'number') {
+          retryCount = ev.data.retryCount;
+        }
+        if (typeof ev.data.retryWaitMs === 'number') {
+          retryWaitMs = ev.data.retryWaitMs;
         }
       }
     }
@@ -297,5 +317,8 @@ export async function executeSingleIntent(
     ),
     provider: config.provider,
     model: config.model,
+    pacingWaitMs,
+    retryCount,
+    retryWaitMs,
   };
 }

@@ -106,6 +106,12 @@ export interface IntentEvaluationResult {
   estimatedCostUsd: number | null;
   provider: string;
   model: string;
+  /** Total inter-request pacing wait (minIntervalMs) in ms — strictly separate from retryWaitMs. */
+  pacingWaitMs: number;
+  /** Count of actual retry attempts (HTTP 429 or provably pre-send connect failures only). */
+  retryCount: number;
+  /** Total backoff / Retry-After wait (ms) incurred by actual retries only. */
+  retryWaitMs: number;
   failureReason?: string;
 }
 
@@ -133,6 +139,9 @@ export interface EvaluationSummaryMetrics {
   totalPromptTokens: number;
   totalCompletionTokens: number;
   totalTokens: number;
+  totalPacingWaitMs: number;
+  totalRetries: number;
+  totalRetryWaitMs: number;
   estimatedTotalCostUsd: number | null;
   costBasisNote: string;
 }
@@ -152,6 +161,7 @@ export interface EvaluationRunMetadata {
     dishesSha256: string;
   };
   dbSeedVersion: string;
+  delayMs: number;
   limit: number | null;
   selectedIntentIds: number[];
 }

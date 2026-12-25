@@ -18,6 +18,7 @@
     "db:validate": "pnpm --filter @twiggy/database prisma:validate",
     "db:generate": "pnpm --filter @twiggy/database prisma:generate",
     "db:migrate": "pnpm --filter @twiggy/database prisma:migrate",
+    "db:migrate:deploy": "pnpm --filter @twiggy/database prisma:migrate:deploy",
     "db:seed": "pnpm --filter @twiggy/database db:seed",
     "clean": "pnpm -r --if-present clean"
   },
