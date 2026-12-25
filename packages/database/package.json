@@ -1,0 +1,32 @@
+{
+  "name": "@twiggy/database",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prisma:validate": "prisma validate",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "db:seed": "tsx prisma/seed.ts",
+    "clean": "rm -rf dist src/generated"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.5.0",
+    "@twiggy/shared": "workspace:*",
+    "@twiggy/validation": "workspace:*"
+  },
+  "devDependencies": {
+    "prisma": "^6.5.0"
+  }
+}

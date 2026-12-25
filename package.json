@@ -1,0 +1,27 @@
+{
+  "name": "twiggy-genie",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "pnpm -r --if-present build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:validate": "pnpm --filter @twiggy/database prisma:validate",
+    "db:generate": "pnpm --filter @twiggy/database prisma:generate",
+    "db:migrate": "pnpm --filter @twiggy/database prisma:migrate",
+    "db:seed": "pnpm --filter @twiggy/database db:seed",
+    "clean": "pnpm -r --if-present clean"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
