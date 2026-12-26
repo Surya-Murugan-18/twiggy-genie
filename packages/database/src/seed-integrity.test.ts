@@ -7,6 +7,12 @@ import {
   datasetRestaurantSchema,
 } from '@twiggy/validation';
 import { prisma } from './index.js';
+import {
+  DISH_BATCH_SIZE,
+  RESTAURANT_BATCH_SIZE,
+  chunkArray,
+  runSeed,
+} from '../prisma/seed.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -29,6 +35,18 @@ describe('official dataset files validate cleanly', () => {
     expect(restaurants.filter((r) => !r.is_open)).toHaveLength(9);
     expect(dishes.filter((d) => d.spice_level === 0)).toHaveLength(430);
     expect(dishes.filter((d) => d.spice_level === 5)).toHaveLength(187);
+  });
+
+  it('chunks restaurants and dishes into bounded batches without losing records', () => {
+    const items = Array.from({ length: 120 }, (_, i) => i);
+    const chunks = chunkArray(items, RESTAURANT_BATCH_SIZE);
+    expect(chunks.map((c) => c.length)).toEqual([50, 50, 20]);
+    expect(chunks.flat()).toHaveLength(120);
+
+    const dishChunks = chunkArray(Array.from({ length: 3000 }, (_, i) => i), DISH_BATCH_SIZE);
+    expect(dishChunks).toHaveLength(6);
+    expect(dishChunks.every((c) => c.length === 500)).toBe(true);
+    expect(() => chunkArray(items, 0)).toThrow();
   });
 });
 
@@ -83,5 +101,36 @@ describe.skipIf(!hasDbUrl)('PostgreSQL seeded dataset integrity', () => {
       ) AS dups
     `;
     expect(Number(dupRows[0]?.count ?? 0)).toBe(739);
+
+    // Every restaurant has exactly 25 dishes
+    const perRestaurant = await prisma.dish.groupBy({
+      by: ['restaurantId'],
+      _count: { _all: true },
+    });
+    expect(perRestaurant).toHaveLength(120);
+    expect(perRestaurant.every((g) => g._count._all === 25)).toBe(true);
+  });
+
+  it('is idempotent when run repeatedly via batched createMany(skipDuplicates)', async () => {
+    const first = await runSeed(prisma);
+    const second = await runSeed(prisma);
+
+    expect(first.restaurantsSeeded).toBe(120);
+    expect(first.dishesSeeded).toBe(3000);
+    expect(first.restaurantBatches).toBe(3);
+    expect(first.dishBatches).toBe(6);
+
+    // Second run inserts zero duplicates while keeping exact totals
+    expect(second.restaurantsInserted).toBe(0);
+    expect(second.dishesInserted).toBe(0);
+    expect(second.closedRestaurants).toBe(9);
+    expect(second.duplicateNamePairs).toBe(739);
+
+    const [restaurantCount, dishCount] = await Promise.all([
+      prisma.restaurant.count(),
+      prisma.dish.count(),
+    ]);
+    expect(restaurantCount).toBe(120);
+    expect(dishCount).toBe(3000);
   });
 });
