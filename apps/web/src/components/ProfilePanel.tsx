@@ -114,7 +114,7 @@ export function ProfilePanel({
       <div className="mb-6">
         <h2 className="text-xl font-semibold text-stone-900">Profile & Safety Preferences</h2>
         <p className="text-sm text-stone-500 mt-1">
-          Diet, allergens, and default budget are strictly enforced on the backend for every order.
+          Diet, allergens, and default budget are strictly enforced  for every order.
         </p>
       </div>
 
@@ -251,11 +251,10 @@ export function ProfilePanel({
                     type="button"
                     aria-pressed={active}
                     onClick={() => toggleAllergen(allergen)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium border transition ${
-                      active
+                    className={`px-3 py-1.5 rounded-full text-xs font-medium border transition ${active
                         ? 'bg-red-50 border-red-300 text-red-700'
                         : 'bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100'
-                    }`}
+                      }`}
                   >
                     {allergen.replace('_', ' ')}
                   </button>

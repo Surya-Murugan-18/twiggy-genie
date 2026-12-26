@@ -110,7 +110,7 @@ export function AuthScreen({
             <div>
               <h1 className="text-lg font-semibold leading-tight">Twiggy Genie</h1>
               <p className="text-xs text-stone-300">
-                Safe AI-powered food ordering over MCP
+                Your AI food-ordering assistant, powered by MCP
               </p>
             </div>
           </div>
@@ -130,11 +130,10 @@ export function AuthScreen({
                 setMode('login');
                 setError(null);
               }}
-              className={`py-2 text-sm font-medium rounded-lg transition ${
-                mode === 'login'
+              className={`py-2 text-sm font-medium rounded-lg transition ${mode === 'login'
                   ? 'bg-white text-stone-900 shadow-sm'
                   : 'text-stone-600 hover:text-stone-900'
-              }`}
+                }`}
             >
               Sign in
             </button>
@@ -146,11 +145,10 @@ export function AuthScreen({
                 setMode('signup');
                 setError(null);
               }}
-              className={`py-2 text-sm font-medium rounded-lg transition ${
-                mode === 'signup'
+              className={`py-2 text-sm font-medium rounded-lg transition ${mode === 'signup'
                   ? 'bg-white text-stone-900 shadow-sm'
                   : 'text-stone-600 hover:text-stone-900'
-              }`}
+                }`}
             >
               Create account
             </button>
@@ -311,11 +309,10 @@ export function AuthScreen({
                           type="button"
                           onClick={() => toggleAllergen(allergen)}
                           aria-pressed={active}
-                          className={`px-2.5 py-1 rounded-full text-xs font-medium border transition ${
-                            active
+                          className={`px-2.5 py-1 rounded-full text-xs font-medium border transition ${active
                               ? 'bg-red-50 border-red-300 text-red-700'
                               : 'bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100'
-                          }`}
+                            }`}
                         >
                           {allergen.replace('_', ' ')}
                         </button>

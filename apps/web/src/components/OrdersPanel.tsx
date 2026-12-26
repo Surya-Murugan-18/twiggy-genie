@@ -156,9 +156,7 @@ export function OrdersPanel({
       <div className="flex items-center justify-between mb-5">
         <div>
           <h2 className="text-xl font-semibold text-stone-900">Your Orders</h2>
-          <p className="text-sm text-stone-500 mt-0.5">
-            Live lifecycle updates streamed from PostgreSQL via Server-Sent Events.
-          </p>
+
         </div>
         <button
           type="button"
@@ -202,11 +200,10 @@ export function OrdersPanel({
                 key={order.order_id}
                 type="button"
                 onClick={() => setSelectedId(order.order_id)}
-                className={`w-full text-left rounded-xl border p-3 transition ${
-                  order.order_id === selectedId
-                    ? 'bg-orange-50 border-orange-300'
-                    : 'bg-white border-stone-200 hover:border-stone-300'
-                }`}
+                className={`w-full text-left rounded-xl border p-3 transition ${order.order_id === selectedId
+                  ? 'bg-orange-50 border-orange-300'
+                  : 'bg-white border-stone-200 hover:border-stone-300'
+                  }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-stone-900 truncate">
@@ -218,13 +215,12 @@ export function OrdersPanel({
                 </div>
                 <div className="mt-1 flex items-center justify-between text-[11px]">
                   <span
-                    className={`font-semibold uppercase ${
-                      order.status === 'CANCELLED'
-                        ? 'text-red-600'
-                        : order.status === 'DELIVERED'
-                          ? 'text-emerald-700'
-                          : 'text-orange-700'
-                    }`}
+                    className={`font-semibold uppercase ${order.status === 'CANCELLED'
+                      ? 'text-red-600'
+                      : order.status === 'DELIVERED'
+                        ? 'text-emerald-700'
+                        : 'text-orange-700'
+                      }`}
                   >
                     {order.status.replaceAll('_', ' ')}
                   </span>
@@ -285,18 +281,16 @@ export function OrdersPanel({
                     return (
                       <li key={step} className="text-center">
                         <div
-                          className={`mx-auto h-7 w-7 rounded-full flex items-center justify-center text-xs font-semibold ${
-                            done
-                              ? 'bg-emerald-600 text-white'
-                              : 'bg-stone-100 text-stone-400'
-                          }`}
+                          className={`mx-auto h-7 w-7 rounded-full flex items-center justify-center text-xs font-semibold ${done
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-stone-100 text-stone-400'
+                            }`}
                         >
                           {done ? <CheckCircle2 className="h-4 w-4" /> : idx + 1}
                         </div>
                         <p
-                          className={`mt-1.5 text-[10px] font-medium leading-tight ${
-                            done ? 'text-stone-900' : 'text-stone-400'
-                          }`}
+                          className={`mt-1.5 text-[10px] font-medium leading-tight ${done ? 'text-stone-900' : 'text-stone-400'
+                            }`}
                         >
                           {step.replaceAll('_', ' ')}
                         </p>

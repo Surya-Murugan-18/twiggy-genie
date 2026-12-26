@@ -129,11 +129,10 @@ export function RestaurantsPanel({
               <div className="flex items-center gap-2">
                 <h2 className="text-xl font-semibold text-stone-900">{selected.name}</h2>
                 <span
-                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-                    selected.is_open
+                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${selected.is_open
                       ? 'bg-emerald-100 text-emerald-800'
                       : 'bg-red-100 text-red-700'
-                  }`}
+                    }`}
                 >
                   {selected.is_open ? 'Open' : 'Closed'}
                 </span>
@@ -189,13 +188,12 @@ export function RestaurantsPanel({
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-[11px]">
                     <span
-                      className={`px-1.5 py-0.5 rounded font-medium ${
-                        dish.veg_type === 'veg'
+                      className={`px-1.5 py-0.5 rounded font-medium ${dish.veg_type === 'veg'
                           ? 'bg-emerald-50 text-emerald-700'
                           : dish.veg_type === 'egg'
                             ? 'bg-amber-50 text-amber-700'
                             : 'bg-red-50 text-red-700'
-                      }`}
+                        }`}
                     >
                       {dish.veg_type}
                     </span>
@@ -227,11 +225,10 @@ export function RestaurantsPanel({
                   type="button"
                   disabled={addingDishId === dish.id}
                   onClick={() => handleAdd(dish.id)}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium py-1.5 px-3 transition ${
-                    dish.is_safe_for_user && selected.is_open
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium py-1.5 px-3 transition ${dish.is_safe_for_user && selected.is_open
                       ? 'bg-orange-600 hover:bg-orange-700 text-white'
                       : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
-                  }`}
+                    }`}
                 >
                   {addingDishId === dish.id ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -254,9 +251,7 @@ export function RestaurantsPanel({
         <h2 className="text-xl font-semibold text-stone-900">
           Restaurants in {userCity}
         </h2>
-        <p className="text-sm text-stone-500 mt-0.5">
-          Live catalog powered by Twiggy Commerce API with Haversine delivery ETA.
-        </p>
+
       </div>
 
       <div className="bg-white rounded-2xl border border-stone-200 p-4 mb-5 flex flex-wrap items-center gap-3">
@@ -333,11 +328,10 @@ export function RestaurantsPanel({
               <div className="flex items-start justify-between gap-2">
                 <h3 className="text-sm font-semibold text-stone-900">{r.name}</h3>
                 <span
-                  className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full shrink-0 ${
-                    r.is_open
+                  className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full shrink-0 ${r.is_open
                       ? 'bg-emerald-100 text-emerald-800'
                       : 'bg-red-100 text-red-700'
-                  }`}
+                    }`}
                 >
                   {r.is_open ? 'Open' : 'Closed'}
                 </span>

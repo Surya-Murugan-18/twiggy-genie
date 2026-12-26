@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { ToolTraceTimeline } from './ToolTraceTimeline';
 import { OrderPreviewCard } from './OrderPreviewCard';
+import { AssistantMarkdown } from './AssistantMarkdown';
 import type {
   ApprovalPromptState,
   ChatMessageItem,
@@ -114,11 +115,10 @@ export function ChatView({
                 key={conv.id}
                 type="button"
                 onClick={() => onSelectConversation(conv.id)}
-                className={`w-full text-left flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs transition ${
-                  conv.id === activeConversationId
-                    ? 'bg-white text-stone-900 font-medium shadow-sm border border-stone-200'
-                    : 'text-stone-600 hover:bg-stone-200/60'
-                }`}
+                className={`w-full text-left flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs transition ${conv.id === activeConversationId
+                  ? 'bg-white text-stone-900 font-medium shadow-sm border border-stone-200'
+                  : 'text-stone-600 hover:bg-stone-200/60'
+                  }`}
               >
                 <MessageSquare className="h-3.5 w-3.5 shrink-0 text-stone-400" />
                 <span className="truncate">{conv.title}</span>
@@ -141,11 +141,15 @@ export function ChatView({
                   What are you craving in {userCity}?
                 </h2>
                 <p className="text-sm text-stone-500 mt-1 max-w-md mx-auto">
-                  Active profile: <strong className="text-stone-700">{userDiet}</strong>
+                  Your profile: <strong className="text-stone-700">{userDiet}</strong>
                   {userAllergens.length > 0 && (
                     <> · blocking <strong className="text-red-600">{userAllergens.join(', ')}</strong></>
                   )}
-                  . Every action runs through Twiggy&apos;s real MCP tools.
+
+                </p>
+                <p className="text-sm text-stone-500 leading-relaxed">
+                  Discover restaurants, explore menus and manage orders
+                  through MCP-powered AI.
                 </p>
                 <div className="mt-6 grid sm:grid-cols-2 gap-2 max-w-xl mx-auto">
                   {SUGGESTED_PROMPTS.map((prompt) => (
@@ -168,24 +172,32 @@ export function ChatView({
                 className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 <div
-                  className={`max-w-[85%] sm:max-w-[78%] ${
-                    msg.role === 'user' ? 'items-end' : 'items-start'
-                  }`}
+                  className={`max-w-[85%] sm:max-w-[78%] ${msg.role === 'user' ? 'items-end' : 'items-start'
+                    }`}
                 >
                   {msg.role === 'assistant' && (
                     <ToolTraceTimeline traces={msg.toolTraces} />
                   )}
 
                   <div
-                    className={`rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap leading-relaxed ${
-                      msg.role === 'user'
-                        ? 'bg-orange-600 text-white rounded-br-sm'
-                        : msg.isError
-                          ? 'bg-red-50 text-red-800 border border-red-200 rounded-bl-sm'
-                          : 'bg-white text-stone-800 border border-stone-200 rounded-bl-sm shadow-sm'
-                    }`}
+                    className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${msg.role === 'user'
+                      ? 'bg-orange-600 text-white rounded-br-sm whitespace-pre-wrap'
+                      : msg.isError
+                        ? 'bg-red-50 text-red-800 border border-red-200 rounded-bl-sm whitespace-pre-wrap'
+                        : 'bg-white text-stone-800 border border-stone-200 rounded-bl-sm shadow-sm'
+                      }`}
                   >
-                    {msg.content || (streaming ? 'Thinking...' : '')}
+                    {msg.role === 'assistant' && !msg.isError ? (
+                      msg.content ? (
+                        <AssistantMarkdown content={msg.content} />
+                      ) : streaming ? (
+                        'Thinking...'
+                      ) : (
+                        ''
+                      )
+                    ) : (
+                      msg.content || (streaming ? 'Thinking...' : '')
+                    )}
                   </div>
 
                   {msg.clarificationQuestion && (
